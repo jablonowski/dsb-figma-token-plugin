@@ -170,8 +170,8 @@ function convertValue(value, resolvedType, jsonPath) {
   if (resolvedType === 'FLOAT') {
     return floatToString(value, jsonPath);
   }
-  // STRING, BOOLEAN — return as-is
-  return value;
+  // STRING, BOOLEAN — always return as string
+  return String(value);
 }
 
 function colorToString(c) {
@@ -218,8 +218,8 @@ function floatToString(value, jsonPath) {
   if (/opacity|zIndex|z-index/i.test(jsonPath)) {
     return String(value);
   }
-  // Default: return raw number
-  return value;
+  // Default: return string representation
+  return String(value);
 }
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
