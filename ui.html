@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13px;
+      background: #ffffff;
+      color: #111111;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: 100%;
+    }
+
+    h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #111111;
+    }
+
+    p {
+      color: #555555;
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 6px;
+      padding: 8px 16px;
+      border: 1.5px solid transparent;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    #btn-export {
+      background: #111111;
+      color: #ffffff;
+    }
+    #btn-export:hover:not(:disabled) { background: #333333; }
+    #btn-export:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    #btn-download {
+      background: #ffffff;
+      color: #111111;
+      border-color: #d4d4d4;
+      display: none;
+    }
+    #btn-download:hover { background: #f5f5f5; border-color: #bbbbbb; }
+
+    #btn-close {
+      background: #ffffff;
+      color: #555555;
+      border-color: #d4d4d4;
+    }
+    #btn-close:hover { background: #f5f5f5; }
+
+    #status {
+      font-size: 12px;
+      min-height: 18px;
+      color: #555555;
+    }
+    #status.ok    { color: #1a7f3c; }
+    #status.error { color: #d93025; }
+
+    .meta {
+      font-size: 11px;
+      color: #888888;
+      border-top: 1px solid #ebebeb;
+      padding-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <h2>DSB — Export Tokens</h2>
+  <p>
+    Reads all variables from the <strong>01 / Options</strong>,
+    <strong>02 / Decisions</strong>, and <strong>03 / Components</strong>
+    collections and exports them as a Style&#8288;Dictionary-compatible
+    <code>tokens.json</code>.
+  </p>
+
+  <div id="status"></div>
+
+  <div class="actions">
+    <button id="btn-export">Export variables</button>
+    <button id="btn-download">Download tokens.json</button>
+    <button id="btn-close">Close</button>
+  </div>
+
+  <div class="meta">
+    Output format matches <code>design-tokens/tokens/tokens.json</code>.
+    Shadow and string-composite tokens are omitted (not storable as Figma variables).
+  </div>
+
+  <script>
+    var exportBtn   = document.getElementById('btn-export');
+    var downloadBtn = document.getElementById('btn-download');
+    var closeBtn    = document.getElementById('btn-close');
+    var statusEl    = document.getElementById('status');
+    var jsonPayload = null;
+
+    exportBtn.addEventListener('click', function () {
+      exportBtn.disabled = true;
+      statusEl.className = '';
+      statusEl.textContent = 'Reading variables…';
+      parent.postMessage({ pluginMessage: { type: 'run' } }, '*');
+    });
+
+    downloadBtn.addEventListener('click', function () {
+      if (!jsonPayload) return;
+      var blob = new Blob([jsonPayload], { type: 'application/json' });
+      var url  = URL.createObjectURL(blob);
+      var a    = document.createElement('a');
+      a.href     = url;
+      a.download = 'tokens.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    closeBtn.addEventListener('click', function () {
+      parent.postMessage({ pluginMessage: { type: 'close' } }, '*');
+    });
+
+    window.onmessage = function (event) {
+      var msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      if (msg.type === 'done') {
+        jsonPayload = msg.json;
+        var lines = jsonPayload.split('\n').length;
+        statusEl.className = 'ok';
+        statusEl.textContent = 'Done — ' + lines + ' lines generated.';
+        exportBtn.disabled = false;
+        downloadBtn.style.display = 'inline-block';
+      }
+
+      if (msg.type === 'error') {
+        statusEl.className = 'error';
+        statusEl.textContent = 'Error: ' + msg.message;
+        exportBtn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
